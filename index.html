@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="claude:viewport-fit-sides" content="cover">
+  <title>Lumen — Personal Cashflow</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+            <rect x="4" y="15" width="6" height="13" rx="2.5" fill="currentColor" opacity="0.55"/>
+            <rect x="13" y="9" width="6" height="19" rx="2.5" fill="currentColor" opacity="0.82"/>
+            <rect x="22" y="4" width="6" height="24" rx="2.5" fill="currentColor"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Lumen</h1>
+          <span class="brand-sub">Personal cashflow</span>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="theme-bar" role="group" aria-label="Color theme">
+          <div class="palette-picker" role="group" aria-label="Accent palette">
+            <button type="button" class="swatch-btn" data-palette="indigo" aria-label="Indigo Dusk palette" aria-pressed="true" title="Indigo Dusk"></button>
+            <button type="button" class="swatch-btn" data-palette="sage" aria-label="Emerald Sage palette" aria-pressed="false" title="Emerald Sage"></button>
+            <button type="button" class="swatch-btn" data-palette="terracotta" aria-label="Warm Terracotta palette" aria-pressed="false" title="Warm Terracotta"></button>
+            <button type="button" class="swatch-btn" data-palette="rose" aria-label="Velvet Rose palette" aria-pressed="false" title="Velvet Rose"></button>
+            <button type="button" class="swatch-btn" data-palette="ocean" aria-label="Nordic Ocean palette" aria-pressed="false" title="Nordic Ocean"></button>
+          </div>
+          <button type="button" id="themeToggle" class="mode-btn" aria-label="Switch color mode">
+            <span class="mode-icon" aria-hidden="true"></span>
+            <span class="mode-label">Theme</span>
+          </button>
+        </div>
+
+        <div class="month-switcher" role="group" aria-label="Choose month">
+          <button type="button" id="prevMonth" class="icon-btn" aria-label="Previous month">&#8249;</button>
+          <span id="monthName" class="month-name" aria-live="polite"></span>
+          <button type="button" id="nextMonth" class="icon-btn" aria-label="Next month">&#8250;</button>
+          <button type="button" id="thisMonth" class="text-btn" hidden>Back to this month</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="exampleBanner" class="banner" hidden>
+      <p><strong>These are example entries.</strong> They are removed when you add your first transaction.</p>
+      <button type="button" id="clearExamples" class="secondary-btn">Clear examples now</button>
+    </div>
+
+    <div id="storageWarning" class="banner" hidden>
+      <p><strong>This browser is blocking storage.</strong> Your entries will be lost when you close the page.</p>
+    </div>
+
+    <!-- Totals -->
+    <section class="summary" aria-label="Summary">
+      <div class="balance-panel">
+        <span class="label">Total balance</span>
+        <strong id="balance" class="balance-value"></strong>
+        <span id="balanceDetail" class="sub"></span>
+      </div>
+      <div class="card month-stats">
+        <div class="stat">
+          <span class="label">Spent</span>
+          <strong id="monthSpent"></strong>
+          <span id="spentCompare" class="sub"></span>
+        </div>
+        <div class="stat">
+          <span class="label">Income</span>
+          <strong id="monthIncome"></strong>
+          <span class="sub month-caption"></span>
+        </div>
+        <div class="stat">
+          <span class="label">Left over</span>
+          <strong id="monthNet"></strong>
+          <span id="netNote" class="sub"></span>
+        </div>
+      </div>
+    </section>
+
+    <main class="layout">
+
+      <!-- Add / edit form -->
+      <section class="card area-form" aria-labelledby="formTitle">
+        <h2 id="formTitle">Add transaction</h2>
+        <form id="txForm" novalidate>
+          <fieldset class="segmented">
+            <legend class="visually-hidden">Type</legend>
+            <label><input type="radio" name="type" value="expense" id="typeExpense" checked><span>Expense</span></label>
+            <label><input type="radio" name="type" value="income" id="typeIncome"><span>Income</span></label>
+          </fieldset>
+
+          <div class="field">
+            <label for="amount">Amount (&#8377;)</label>
+            <input type="number" id="amount" inputmode="decimal" min="0.01" step="0.01" placeholder="0">
+            <span class="error" id="amountError" role="alert"></span>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="category">Category</label>
+              <select id="category"></select>
+            </div>
+            <div class="field">
+              <label for="date">Date</label>
+              <input type="date" id="date" min="2000-01-01">
+              <span class="error" id="dateError" role="alert"></span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="note">Note (optional)</label>
+            <input type="text" id="note" maxlength="60" placeholder="e.g. Lunch with friends" autocomplete="off">
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" id="submitBtn" class="primary-btn">Add expense</button>
+            <button type="button" id="cancelEdit" class="secondary-btn" hidden>Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Category chart -->
+      <section class="card area-categories" aria-labelledby="catTitle">
+        <h2 id="catTitle">Spending by category</h2>
+        <p class="hint" id="catHint"></p>
+        <div id="categoryChart" class="category-chart"></div>
+      </section>
+
+      <!-- Six month chart -->
+      <section class="card area-trend" aria-labelledby="trendTitle">
+        <div class="card-head trend-head">
+          <div>
+            <h2 id="trendTitle">Cashflow, 6 months</h2>
+            <p class="hint">Select a month column to inspect, or toggle series below.</p>
+          </div>
+
+          <div class="trend-controls">
+            <div class="pill-switch" role="group" aria-label="Chart display mode">
+              <button type="button" class="pill-btn" data-chart-mode="grouped" aria-pressed="true">In &amp; Out</button>
+              <button type="button" class="pill-btn" data-chart-mode="net" aria-pressed="false">Net Flow</button>
+            </div>
+            <button type="button" id="toggleValues" class="chip-btn" aria-pressed="false" title="Show values above columns">Values</button>
+          </div>
+        </div>
+
+        <div id="trendLegend" class="legend-bar">
+          <button type="button" class="legend-btn" data-series="income" aria-pressed="true">
+            <span class="swatch in"></span>Income
+          </button>
+          <button type="button" class="legend-btn" data-series="expense" aria-pressed="true">
+            <span class="swatch out"></span>Expenses
+          </button>
+        </div>
+
+        <div id="netLegend" class="legend-bar" hidden>
+          <span class="legend-note"><span class="swatch surplus"></span>Surplus</span>
+          <span class="legend-note"><span class="swatch deficit"></span>Deficit</span>
+        </div>
+
+        <div id="trendChart" class="trend-chart"></div>
+
+        <details class="table-view">
+          <summary>View as table</summary>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th scope="col">Month</th><th scope="col">Income</th><th scope="col">Expenses</th><th scope="col">Left over</th></tr></thead>
+              <tbody id="trendTable"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <!-- Transaction list -->
+      <section class="card area-list" aria-labelledby="listTitle">
+        <div class="card-head">
+          <h2 id="listTitle">Transactions</h2>
+          <div class="list-head-actions">
+            <label class="check"><input type="checkbox" id="allTime"> Show all months</label>
+            <button type="button" id="deleteMonthBtn" class="danger-btn" hidden>Delete all</button>
+          </div>
+        </div>
+
+        <div class="filters">
+          <input type="search" id="search" placeholder="Search note or category" aria-label="Search transactions">
+          <select id="filterType" aria-label="Filter by type">
+            <option value="all">All types</option>
+            <option value="expense">Expenses</option>
+            <option value="income">Income</option>
+          </select>
+          <select id="filterCategory" aria-label="Filter by category"></select>
+          <button type="button" id="clearFilters" class="text-btn" hidden>Clear filters</button>
+        </div>
+
+        <p id="listSummary" class="hint" aria-live="polite"></p>
+        <ul id="txList" class="tx-list"></ul>
+        <p id="emptyList" class="empty" hidden></p>
+      </section>
+    </main>
+  </div>
+
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+
+  <div id="toast" class="toast" role="status" hidden>
+    <span id="toastText"></span>
+    <button type="button" id="toastAction" hidden>Undo</button>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
